@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>344 Post-Training/Alignment Review</title>
+<meta name="description" content="A team trivia and mad-lib game for the IT 344 culminating session on LLM post-training.">
+<style>
+  :root {
+    --bg: #12161F; --card: #1E2533; --card2: #2A3447; --line: #3A465C;
+    --text: #FFFFFF; --muted: #C9D1DC;
+    --accent: #F2B134; --accent-ink: #12161F; --accent-text: #F2B134;
+    --good: #19B892; --good-bg: rgba(25, 184, 146, .16);
+    --bad: #F0704C; --bad-bg: rgba(240, 112, 76, .14);
+    --head: Georgia, "Times New Roman", serif;
+    --body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  :root[data-theme="light"] {
+    --bg: #FFFFFF; --card: #F1F3F6; --card2: #E2E6EC; --line: #C5CCD6;
+    --text: #12161F; --muted: #4D5664;
+    --accent: #F2B134; --accent-ink: #12161F; --accent-text: #8A5200;
+    --good: #0A7F63; --good-bg: rgba(14, 159, 126, .14);
+    --bad: #C2401C; --bad-bg: rgba(228, 87, 46, .12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--body);
+    font-size: clamp(16px, 1.25vw, 22px); line-height: 1.45;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  h1, h2, h3 { font-family: var(--head); line-height: 1.15; margin: 0; text-wrap: balance; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent-text); }
+
+  /* top bar */
+  .bar {
+    display: flex; flex-wrap: wrap; gap: .6em 1em; align-items: center;
+    padding: .7em clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--line);
+  }
+  .brand { font-family: var(--head); font-weight: 700; font-size: 1.05em; margin-right: auto; }
+  .brand small { display: block; font-family: var(--body); font-weight: 600; font-size: .6em; letter-spacing: .14em; color: var(--accent-text); text-transform: uppercase; }
+  .tabs { display: flex; gap: .3em; flex-wrap: wrap; }
+  .btn {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: .45em .9em; font-weight: 600;
+  }
+  .btn:hover { background: var(--card2); }
+  .btn[aria-pressed="true"], .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.big { font-size: 1.1em; padding: .65em 1.3em; }
+  .btn.small { font-size: .8em; padding: .3em .6em; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .timer { display: flex; align-items: center; gap: .35em; }
+  .clock {
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.25em;
+    min-width: 3.4em; text-align: center; padding: .15em .4em; border-radius: 8px; background: var(--card);
+  }
+  .clock.low { color: var(--bad); }
+  .clock.done { background: var(--bad); color: #fff; animation: pulse .6s 4; }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+
+  /* stage */
+  main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: clamp(18px, 3vw, 44px) clamp(16px, 3vw, 40px); }
+  .eyebrow { font-size: .72em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
+  .chips { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-bottom: .9em; }
+  .chip { font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .3em .7em; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+  .chip.level { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .lede { color: var(--muted); max-width: 46em; }
+  .panel { background: var(--card); border-radius: 14px; padding: 1.1em 1.3em; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1em; }
+  .row { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; }
+  .spacer { margin-left: auto; }
+  .mt { margin-top: 1.1em; } .mt2 { margin-top: 1.8em; }
+
+  /* home */
+  .hero h1 { font-size: clamp(2em, 5vw, 3.6em); }
+  .hero .lede { font-size: 1.1em; margin: .7em 0 0; }
+  .teamlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: .6em; }
+  .field { display: flex; flex-direction: column; gap: .25em; }
+  .field label { font-size: .78em; font-weight: 700; color: var(--muted); }
+  input[type="text"], select {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .5em .7em; width: 100%;
+  }
+  ol.how { margin: .4em 0 0; padding-left: 1.2em; color: var(--muted); }
+  ol.how li { margin: .25em 0; }
+  ol.how b { color: var(--text); }
+
+  /* question */
+  .prompt { font-family: var(--head); font-size: clamp(1.25em, 2.5vw, 1.9em); line-height: 1.3; font-weight: 700; max-width: 34em; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: .7em; margin-top: 1.2em; }
+  .opt {
+    display: flex; gap: .8em; align-items: flex-start; text-align: left; width: 100%;
+    background: var(--card); border: 2px solid transparent; border-radius: 14px; padding: .85em 1em;
+  }
+  .opt:hover { background: var(--card2); }
+  .opt .letter {
+    flex: none; width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center;
+    font-family: var(--head); font-weight: 700; background: var(--bg); border: 1px solid var(--line);
+  }
+  .opt.picked { border-color: var(--accent); }
+  .opt.right { border-color: var(--good); background: var(--good-bg); }
+  .opt.right .letter { background: var(--good); color: #fff; border-color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.dim { opacity: .55; }
+  .opt .tag { margin-left: auto; font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .opt.right .tag { color: var(--good); } .opt.wrong .tag { color: var(--bad); }
+
+  .reveal { margin-top: 1.2em; display: grid; gap: .8em; }
+  .why { border-radius: 14px; padding: 1em 1.2em; background: var(--good-bg); border: 1px solid var(--good); }
+  .defend { border-radius: 14px; padding: 1em 1.2em; background: var(--card); border: 1px dashed var(--accent); }
+  .rubric { list-style: none; margin: .6em 0 0; padding: 0; display: grid; gap: .5em; }
+  .rubric li { display: flex; gap: .7em; align-items: flex-start; background: var(--card); border-radius: 12px; padding: .7em 1em; }
+  .rubric .num { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-family: var(--head); }
+  .rubric .guard { display: block; color: var(--muted); font-size: .9em; margin-top: .15em; }
+  .rubric li.hidden-flaw { opacity: .5; font-style: italic; }
+
+  /* award grid */
+  .awards { margin-top: .4em; overflow-x: auto; }
+  .awards table { border-collapse: collapse; width: 100%; font-size: .9em; }
+  .awards th, .awards td { padding: .4em .5em; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .awards th { font-size: .78em; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .awards td.pts { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tog { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .3em .65em; font-weight: 600; font-size: .92em; margin: .1em .2em .1em 0; }
+  .tog[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+  .tog.dbl[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  .nav { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin-top: 1.6em; }
+  .progress { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-bottom: 1.2em; }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+
+  /* round intro, final */
+  .splash { text-align: center; padding: clamp(1em, 6vh, 5em) 0; }
+  .splash .verb { font-family: var(--head); font-size: clamp(3em, 11vw, 8em); font-weight: 700; color: var(--accent-text); line-height: 1; }
+  .splash h2 { font-size: clamp(1.4em, 3.4vw, 2.6em); margin-top: .3em; }
+  .splash .lede { margin: 1em auto 0; font-size: 1.1em; }
+  .podium { display: grid; gap: .6em; max-width: 640px; margin: 1.4em auto 0; text-align: left; }
+  .podium .place { display: flex; align-items: center; gap: 1em; background: var(--card); border-radius: 14px; padding: .8em 1.2em; }
+  .podium .place.first { background: var(--accent); color: var(--accent-ink); font-size: 1.25em; }
+  .podium .rank { font-family: var(--head); font-weight: 700; width: 1.6em; }
+  .podium .score { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* mad lab */
+  .labpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .8em; }
+  .labpick button { text-align: left; padding: 1.1em 1.2em; border-radius: 14px; background: var(--card); border: 2px solid transparent; }
+  .labpick button:hover { border-color: var(--accent); }
+  .labpick h3 { font-size: 1.3em; }
+  .labform { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: .8em; }
+  .story { font-family: var(--head); font-size: clamp(1.15em, 2.1vw, 1.6em); line-height: 1.55; background: var(--card); border-radius: 16px; padding: 1.1em 1.4em; }
+  mark { background: var(--accent); color: var(--accent-ink); padding: 0 .25em; border-radius: 6px; font-weight: 700; }
+
+  /* scoreboard */
+  .board {
+    position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: .5em; align-items: center;
+    padding: .6em clamp(16px, 3vw, 40px); background: var(--bg); border-top: 1px solid var(--line);
+  }
+  .team { display: flex; align-items: center; gap: .5em; background: var(--card); border-radius: 12px; padding: .35em .5em .35em .9em; }
+  .team.lead { box-shadow: inset 0 0 0 2px var(--accent); }
+  .team .nm { font-weight: 700; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team .sc { font-family: var(--head); font-size: 1.4em; font-weight: 700; min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .team .pm { width: 1.9em; height: 1.9em; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; padding: 0; }
+  .board .hint { margin-left: auto; font-size: .75em; color: var(--muted); }
+  kbd { font: inherit; font-size: .85em; border: 1px solid var(--line); border-radius: 5px; padding: 0 .35em; background: var(--card); }
+
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 640px) {
+    .board .hint { display: none; } .brand { width: 100%; }
+    .board { flex-wrap: nowrap; overflow-x: auto; }
+    .team { flex: none; padding: .25em .4em .25em .7em; } .team .sc { font-size: 1.15em; }
+    .opt { flex-wrap: wrap; } .opt > span:nth-child(2) { flex: 1; } .opt .tag { width: 100%; margin-left: 3.5em; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><small>344 Post-Training/Alignment Review</small><span id="brandTitle"></span></div>
+  <nav class="tabs" aria-label="Game sections">
+    <button class="btn" data-go="home">Setup</button>
+    <button class="btn" data-go="trivia">Trivia</button>
+    <button class="btn" data-go="lab">Mad Lab</button>
+  </nav>
+  <div class="timer" aria-label="Timer">
+    <button class="btn small" data-secs="30" title="Set 30 seconds">30</button>
+    <button class="btn small" data-secs="60" title="Set 60 seconds">60</button>
+    <button class="btn small" data-secs="90" title="Set 90 seconds">90</button>
+    <span class="clock" id="clock" role="timer" aria-live="off">1:00</span>
+    <button class="btn small" id="timerGo" title="Start or pause the timer (T)">Start</button>
+  </div>
+  <button class="btn small" id="themeBtn" title="Switch between dark and light">Light</button>
+  <button class="btn small" id="fsBtn" title="Full screen">Full screen</button>
+</header>
+
+<main id="stage" aria-live="polite"></main>
+<footer class="board" id="board" aria-label="Scoreboard"></footer>
+<canvas id="confetti" hidden></canvas>
+<noscript><p style="padding:2em">This game needs JavaScript.</p></noscript>
+
+<script src="questions.js"></script>
+<script>
+(function () {
+  "use strict";
+  var G = window.GAME;
+  var LETTERS = ["A", "B", "C", "D"];
+  var KEY = "it344-culminating-game-v1";
+
+  // ---------- tiny DOM helper ----------
+  function h(tag, attrs) {
+    var n = document.createElement(tag), i, k, kid;
+    attrs = attrs || {};
+    for (k in attrs) {
+      if (attrs[k] == null || attrs[k] === false) continue;
+      if (k === "class") n.className = attrs[k];
+      else if (k === "text") n.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+    }
+    for (i = 2; i < arguments.length; i++) {
+      kid = arguments[i];
+      if (kid == null || kid === false) continue;
+      if (Array.isArray(kid)) kid.forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+      else n.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
+    }
+    return n;
+  }
+
+  // ---------- state ----------
+  function freshState() {
+    return {
+      mode: "home", length: "quick", pos: 0, theme: "dark",
+      teams: [{ name: "Team 1", adj: 0, dbl: null }, { name: "Team 2", adj: 0, dbl: null }, { name: "Team 3", adj: 0, dbl: null }],
+      revealed: {}, picks: {}, awards: {},
+      lab: { id: null, stage: "pick", values: {}, shown: 0 },
+    };
+  }
+  var S = freshState();
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && Array.isArray(saved.teams)) S = Object.assign(S, saved);
+  } catch (e) { /* storage unavailable: play without persistence */ }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+
+  function itemById(id) { return G.items.filter(function (q) { return q.id === id; })[0]; }
+  function labById(id) { return G.labs.filter(function (l) { return l.id === id; })[0]; }
+
+  // Sequence of screens for the trivia game.
+  function sequence() {
+    var seq = [];
+    ["analyze", "evaluate", "create"].forEach(function (r) {
+      var qs = G.items.filter(function (q) { return q.round === r && (S.length === "full" || q.quick); });
+      if (!qs.length) return;
+      seq.push({ kind: "round", round: r, count: qs.length });
+      qs.forEach(function (q) { seq.push({ kind: "item", id: q.id }); });
+    });
+    seq.push({ kind: "final" });
+    return seq;
+  }
+
+  // ---------- scoring ----------
+  function award(id, t) {
+    S.awards[id] = S.awards[id] || {};
+    S.awards[id][t] = S.awards[id][t] || { c: false, b: false, k: [] };
+    return S.awards[id][t];
+  }
+  function itemPoints(id, t) {
+    var a = (S.awards[id] || {})[t];
+    if (!a) return 0;
+    var q = itemById(id), base = 0;
+    if (q && q.round !== "create" && a.c) base += G.rounds[q.round].points;
+    if (a.b) base += 1;
+    base += (a.k || []).filter(Boolean).length;
+    if (S.teams[t] && S.teams[t].dbl === id) base *= 2;
+    return base;
+  }
+  function teamScore(t) {
+    var total = S.teams[t].adj || 0;
+    Object.keys(S.awards).forEach(function (id) { total += itemPoints(id, t); });
+    return total;
+  }
+
+  // ---------- scoreboard ----------
+  function renderBoard() {
+    var board = document.getElementById("board");
+    board.textContent = "";
+    var scores = S.teams.map(function (_, t) { return teamScore(t); });
+    var top = Math.max.apply(null, scores);
+    S.teams.forEach(function (team, t) {
+      board.appendChild(h("div", { class: "team" + (scores[t] === top && top > 0 ? " lead" : "") },
+        h("span", { class: "nm", text: team.name }),
+        h("button", { class: "pm", "aria-label": "Take one point from " + team.name, onclick: function () { team.adj = (team.adj || 0) - 1; save(); renderBoard(); } }, "−"),
+        h("span", { class: "sc", text: String(scores[t]) }),
+        h("button", { class: "pm", "aria-label": "Give one point to " + team.name, onclick: function () { team.adj = (team.adj || 0) + 1; save(); renderBoard(); } }, "+")
+      ));
+    });
+    board.appendChild(h("span", { class: "hint" }, h("kbd", { text: "←" }), " ", h("kbd", { text: "→" }), " move   ", h("kbd", { text: "R" }), " reveal   ", h("kbd", { text: "T" }), " timer"));
+  }
+
+  // ---------- timer ----------
+  var T = { total: 60, left: 60, running: false, handle: null };
+  var clock = document.getElementById("clock"), timerGo = document.getElementById("timerGo");
+  function paintClock() {
+    var m = Math.floor(T.left / 60), s = T.left % 60;
+    clock.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+    clock.className = "clock" + (T.left === 0 ? " done" : T.left <= 10 && T.running ? " low" : "");
+    timerGo.textContent = T.running ? "Pause" : "Start";
+  }
+  function setTimer(secs) { stopTimer(); T.total = T.left = secs; paintClock(); }
+  function stopTimer() { T.running = false; clearInterval(T.handle); T.handle = null; }
+  function toggleTimer() {
+    if (T.running) { stopTimer(); paintClock(); return; }
+    if (T.left === 0) T.left = T.total;
+    T.running = true;
+    T.handle = setInterval(function () {
+      T.left = Math.max(0, T.left - 1);
+      if (T.left === 0) stopTimer();
+      paintClock();
+    }, 1000);
+    paintClock();
+  }
+  document.querySelectorAll("[data-secs]").forEach(function (b) { b.addEventListener("click", function () { setTimer(+b.dataset.secs); }); });
+  timerGo.addEventListener("click", toggleTimer);
+
+  // ---------- award grid ----------
+  // cols: array of { label, get(a), set(a, v) } toggles; allowDouble adds the once-per-game 2x token.
+  function awardGrid(id, cols, allowDouble) {
+    var table = h("table"), head = h("tr", {}, h("th", { text: "Team" }), h("th", { text: "Award" }), h("th", { text: "This item" }));
+    table.appendChild(h("thead", {}, head));
+    var body = h("tbody");
+    S.teams.forEach(function (team, t) {
+      var cell = h("td");
+      cols.forEach(function (c) {
+        var a = award(id, t);
+        cell.appendChild(h("button", {
+          class: "tog", "aria-pressed": String(!!c.get(a)), title: c.title || c.label,
+          onclick: function () { c.set(a, !c.get(a)); save(); render(); },
+        }, c.label));
+      });
+      if (allowDouble) {
+        var used = team.dbl && team.dbl !== id;
+        cell.appendChild(h("button", {
+          class: "tog dbl", "aria-pressed": String(team.dbl === id), disabled: used,
+          title: used ? "Double already used on another item" : "Double this team's points on this item. One use per game.",
+          onclick: function () { team.dbl = team.dbl === id ? null : id; save(); render(); },
+        }, "2×"));
+      }
+      body.appendChild(h("tr", {}, h("td", { text: team.name }), cell, h("td", { class: "pts", text: "+" + itemPoints(id, t) })));
+    });
+    table.appendChild(body);
+    return h("div", { class: "awards" }, table);
+  }
+
+  // ---------- screens ----------
+  function screenHome() {
+    var teamInputs = h("div", { class: "teamlist" });
+    S.teams.forEach(function (team, t) {
+      teamInputs.appendChild(h("div", { class: "field" },
+        h("label", { for: "team" + t, text: "Team " + (t + 1) }),
+        h("input", { type: "text", id: "team" + t, value: team.name, maxlength: "24", onchange: function (e) { team.name = e.target.value.trim() || "Team " + (t + 1); save(); renderBoard(); } })
+      ));
+    });
+    function setCount(n) {
+      while (S.teams.length < n) S.teams.push({ name: "Team " + (S.teams.length + 1), adj: 0, dbl: null });
+      S.teams.length = n; save(); render();
+    }
+    var count = h("div", { class: "row" }, h("span", { class: "eyebrow", text: "Teams" }));
+    [2, 3, 4, 5, 6].forEach(function (n) {
+      count.appendChild(h("button", { class: "btn small", "aria-pressed": String(S.teams.length === n), onclick: function () { setCount(n); } }, String(n)));
+    });
+    var len = h("div", { class: "row" }, h("span", { class: "eyebrow", text: "Length" }));
+    [["quick", "Quick · 8 items · about 20 min"], ["full", "Full · 15 items · about 40 min"]].forEach(function (o) {
+      len.appendChild(h("button", { class: "btn small", "aria-pressed": String(S.length === o[0]), onclick: function () { S.length = o[0]; S.pos = 0; save(); render(); } }, o[1]));
+    });
+
+    return h("div", {},
+      h("section", { class: "hero" },
+        h("div", { class: "eyebrow", text: "Team game · Analyze · Evaluate · Create" }),
+        h("h1", { text: G.title }),
+        h("p", { class: "lede", text: G.tagline })
+      ),
+      h("div", { class: "grid2 mt2" },
+        h("section", { class: "panel" },
+          count, h("div", { class: "mt" }, teamInputs), h("div", { class: "mt" }, len),
+          h("div", { class: "row mt2" },
+            h("button", { class: "btn primary big", onclick: function () { go("trivia"); } }, S.pos > 0 ? "Resume trivia" : "Start trivia"),
+            h("button", { class: "btn big", onclick: function () { go("lab"); } }, "Open Mad Lab"),
+            h("button", { class: "btn small spacer", onclick: resetGame }, "Reset scores")
+          )
+        ),
+        h("section", { class: "panel" },
+          h("div", { class: "eyebrow", text: "How to play" }),
+          h("ol", { class: "how" },
+            h("li", {}, h("b", { text: "Project this page. " }), "Teams answer on paper or a small whiteboard."),
+            h("li", {}, h("b", { text: "Lock in, then reveal. " }), "Teams hold up A, B, C, or D before you press Reveal."),
+            h("li", {}, h("b", { text: "Defend it. " }), "After each reveal, one team answers the follow-up for a bonus point."),
+            h("li", {}, h("b", { text: "Double once. " }), "Each team can mark one item 2× before the reveal."),
+            h("li", {}, h("b", { text: "Mad Lab. " }), "The class supplies words. The page writes a flawed study. Teams find the flaws.")
+          )
+        )
+      ),
+      h("p", { class: "lede mt2" }, "Some items draw on Nathan Lambert’s ",
+        h("a", { href: G.sources[0].url, target: "_blank", rel: "noopener", text: "RLHF Book" }), " and ",
+        h("a", { href: G.sources[1].url, target: "_blank", rel: "noopener", text: "Interconnects" }), ".")
+    );
+  }
+
+  function progressBar(seq) {
+    var pct = Math.round(100 * S.pos / Math.max(1, seq.length - 1));
+    return h("div", { class: "progress", role: "progressbar", "aria-valuenow": String(pct), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Game progress" }, h("i", { style: "width:" + pct + "%" }));
+  }
+  function navRow(seq, extra) {
+    return h("div", { class: "nav" },
+      h("button", { class: "btn", disabled: S.pos === 0, onclick: function () { step(-1); } }, "← Back"),
+      extra || null,
+      h("button", { class: "btn primary spacer", disabled: S.pos >= seq.length - 1, onclick: function () { step(1); } }, "Next →")
+    );
+  }
+
+  function screenRound(seq, scr) {
+    var r = G.rounds[scr.round];
+    return h("div", {}, progressBar(seq),
+      h("section", { class: "splash" },
+        h("div", { class: "eyebrow", text: r.name + " · " + scr.count + " items" }),
+        h("div", { class: "verb", text: r.verb }),
+        h("h2", { text: r.headline }),
+        h("p", { class: "lede", text: r.blurb })
+      ), navRow(seq));
+  }
+
+  function chipsFor(q, n, of) {
+    var r = G.rounds[q.round];
+    return h("div", { class: "chips" },
+      h("span", { class: "chip level", text: r.verb }),
+      h("span", { class: "chip", text: q.topic }),
+      h("span", { class: "chip", text: q.round === "create" ? "Up to " + r.points + " points" : r.points + (r.points === 1 ? " point" : " points") }),
+      h("span", { class: "chip", text: "Item " + n + " of " + of })
+    );
+  }
+
+  function screenMC(seq, q, n, of) {
+    var shown = !!S.revealed[q.id], pick = S.picks[q.id];
+    var opts = h("div", { class: "opts" });
+    q.options.forEach(function (text, i) {
+      var cls = "opt", tag = null;
+      if (shown) {
+        if (i === q.answer) { cls += " right"; tag = "Best answer"; }
+        else if (i === pick) { cls += " wrong"; tag = "Class pick"; }
+        else cls += " dim";
+      } else if (i === pick) cls += " picked";
+      opts.appendChild(h("button", { class: cls, "aria-pressed": String(i === pick), onclick: function () { if (!S.revealed[q.id]) { S.picks[q.id] = i; save(); render(); } } },
+        h("span", { class: "letter", text: LETTERS[i] }), h("span", { text: text }), tag ? h("span", { class: "tag", text: tag }) : null));
+    });
+    var reveal = null;
+    if (shown) {
+      reveal = h("div", { class: "reveal" },
+        h("div", { class: "why" }, h("div", { class: "eyebrow", text: "Why " + LETTERS[q.answer] }), h("div", { text: q.why })),
+        h("div", { class: "defend" }, h("div", { class: "eyebrow", text: "Defend it · bonus point" }), h("div", { text: q.defend })),
+        awardGrid(q.id, [
+          { label: "Correct", get: function (a) { return a.c; }, set: function (a, v) { a.c = v; } },
+          { label: "+1 defense", get: function (a) { return a.b; }, set: function (a, v) { a.b = v; } },
+        ], true)
+      );
+    }
+    return h("div", {}, progressBar(seq), chipsFor(q, n, of),
+      h("h2", { class: "prompt", text: q.prompt }), opts, reveal,
+      navRow(seq, h("button", { class: "btn" + (shown ? "" : " primary"), id: "revealBtn", onclick: toggleReveal }, shown ? "Hide answer" : "Reveal")));
+  }
+
+  function screenDesign(seq, q, n, of) {
+    var shown = !!S.revealed[q.id];
+    var reveal = null;
+    if (shown) {
+      var list = h("ol", { class: "rubric" });
+      q.rubric.forEach(function (c, i) { list.appendChild(h("li", {}, h("span", { class: "num", text: String(i + 1) }), h("span", { text: c }))); });
+      reveal = h("div", { class: "reveal" },
+        h("div", {}, h("div", { class: "eyebrow", text: "Rubric · 1 point per criterion" }), list),
+        h("div", { class: "defend" }, h("div", { class: "eyebrow", text: "For the host" }), h("div", { text: q.listen })),
+        awardGrid(q.id, q.rubric.map(function (_, i) {
+          return { label: "Criterion " + (i + 1), title: q.rubric[i], get: function (a) { return !!a.k[i]; }, set: function (a, v) { a.k[i] = v; } };
+        }), true)
+      );
+    }
+    return h("div", {}, progressBar(seq), chipsFor(q, n, of),
+      h("h2", { class: "prompt", text: q.prompt }),
+      h("p", { class: "lede mt", text: "Teams have " + q.seconds + " seconds to write a design. Then one member reads it aloud." }),
+      h("div", { class: "row mt" }, h("button", { class: "btn", onclick: function () { setTimer(q.seconds); toggleTimer(); } }, "Start " + q.seconds + "-second timer")),
+      reveal,
+      navRow(seq, h("button", { class: "btn" + (shown ? "" : " primary"), id: "revealBtn", onclick: toggleReveal }, shown ? "Hide rubric" : "Show rubric")));
+  }
+
+  function screenFinal(seq) {
+    var ranked = S.teams.map(function (team, t) { return { name: team.name, score: teamScore(t) }; }).sort(function (a, b) { return b.score - a.score; });
+    var top = ranked[0].score, tie = ranked.filter(function (r) { return r.score === top; }).length > 1;
+    var podium = h("div", { class: "podium" });
+    ranked.forEach(function (r, i) {
+      var rank = ranked.findIndex(function (x) { return x.score === r.score; }) + 1;
+      podium.appendChild(h("div", { class: "place" + (r.score === top ? " first" : "") },
+        h("span", { class: "rank", text: String(rank) }), h("span", { text: r.name }), h("span", { class: "score", text: r.score + (r.score === 1 ? " point" : " points") })));
+    });
+    return h("div", {}, progressBar(seq),
+      h("section", { class: "splash" },
+        h("div", { class: "eyebrow", text: "Final score" }),
+        h("h2", { text: tie ? "A tie at the top. Settle it in the Mad Lab." : ranked[0].name + " wins" }),
+        podium,
+        h("div", { class: "panel mt2", style: "max-width:640px;margin-left:auto;margin-right:auto;text-align:left" },
+          h("div", { class: "eyebrow", text: "Exit ticket · everyone" }),
+          h("div", { text: "Name one thing your project held fixed. Write the smallest experiment that would test it." }))
+      ),
+      navRow(seq, h("button", { class: "btn", onclick: function () { go("lab"); } }, "Open Mad Lab")));
+  }
+
+  function screenTrivia() {
+    var seq = sequence();
+    if (S.pos >= seq.length) S.pos = seq.length - 1;
+    var scr = seq[S.pos];
+    if (scr.kind === "round") return screenRound(seq, scr);
+    if (scr.kind === "final") return screenFinal(seq);
+    var items = seq.filter(function (s) { return s.kind === "item"; });
+    var n = items.findIndex(function (s) { return s.id === scr.id; }) + 1;
+    var q = itemById(scr.id);
+    return q.round === "create" ? screenDesign(seq, q, n, items.length) : screenMC(seq, q, n, items.length);
+  }
+
+  // ---------- Mad Lab ----------
+  function fill(template, values, into) {
+    // Builds DOM nodes so that class-supplied words are never parsed as HTML.
+    template.split(/(\{[a-z0-9]+\})/i).forEach(function (part) {
+      var m = part.match(/^\{([a-z0-9]+)\}$/i);
+      if (m) into.appendChild(h("mark", { text: values[m[1]] || "…" }));
+      else if (part) into.appendChild(document.createTextNode(part));
+    });
+    return into;
+  }
+  function pickSample(f) { return f.samples[Math.floor(Math.random() * f.samples.length)]; }
+
+  function screenLab() {
+    var L = S.lab, lab = L.id ? labById(L.id) : null;
+    if (!lab || L.stage === "pick") {
+      var picks = h("div", { class: "labpick mt" });
+      G.labs.forEach(function (l) {
+        picks.appendChild(h("button", { onclick: function () { S.lab = { id: l.id, stage: "form", values: {}, shown: 0 }; save(); render(); } },
+          h("div", { class: "eyebrow", text: l.fields.length + " blanks · " + l.flaws.length + " planted flaws" }), h("h3", { text: l.title }), h("div", { class: "lede", text: l.blurb })));
+      });
+      return h("div", {},
+        h("div", { class: "eyebrow", text: "Mad Lab · Evaluate and create" }),
+        h("h1", { text: "Fill the blanks. Then find what is wrong with the study." }),
+        h("p", { class: "lede mt", text: "The class supplies the words. Whatever they choose, the study that comes out has real methodological flaws from this course. Teams earn a point for each flaw they catch." }),
+        picks);
+    }
+
+    if (L.stage === "form") {
+      var form = h("form", { class: "labform mt", onsubmit: function (e) {
+        e.preventDefault();
+        lab.fields.forEach(function (f) { var v = form.elements[f.key].value.trim(); L.values[f.key] = v || pickSample(f); });
+        L.stage = "story"; L.shown = 0; save(); render();
+      } });
+      lab.fields.forEach(function (f, i) {
+        form.appendChild(h("div", { class: "field" },
+          h("label", { for: "f_" + f.key, text: (i + 1) + ". " + f.label }),
+          h("input", { type: "text", id: "f_" + f.key, name: f.key, maxlength: "40", autocomplete: "off", value: L.values[f.key] || "", placeholder: "e.g. " + f.samples[0] })));
+      });
+      form.appendChild(h("div", { class: "row", style: "grid-column:1/-1" },
+        h("button", { class: "btn primary big", type: "submit" }, "Write the study"),
+        h("button", { class: "btn", type: "button", onclick: function () { lab.fields.forEach(function (f) { form.elements[f.key].value = pickSample(f); }); } }, "Surprise me"),
+        h("button", { class: "btn spacer", type: "button", onclick: function () { L.stage = "pick"; save(); render(); } }, "Choose another")));
+      return h("div", {},
+        h("div", { class: "eyebrow", text: "Mad Lab · " + lab.title }),
+        h("h1", { text: "Ask the class for these words" }),
+        h("p", { class: "lede mt", text: "Do not show the story yet. Call on a different team for each blank. Empty blanks are filled at random." }),
+        form);
+    }
+
+    var id = "lab-" + lab.id;
+    var story = fill(lab.story, L.values, h("div", { class: "story" }));
+    var out = h("div", {},
+      h("div", { class: "chips" }, h("span", { class: "chip level", text: "Evaluate" }), h("span", { class: "chip", text: "Mad Lab · " + lab.title }), h("span", { class: "chip", text: lab.flaws.length + " planted flaws" })),
+      story);
+
+    if (L.stage === "story") {
+      out.appendChild(h("p", { class: "lede mt", text: "Read it aloud. Then give teams 90 seconds to list every methodological flaw they can find." }));
+      out.appendChild(h("div", { class: "nav" },
+        h("button", { class: "btn", onclick: function () { L.stage = "form"; save(); render(); } }, "← Edit words"),
+        h("button", { class: "btn", onclick: function () { setTimer(90); toggleTimer(); } }, "Start 90-second timer"),
+        h("button", { class: "btn primary spacer", id: "revealBtn", onclick: function () { L.stage = "flaws"; L.shown = 0; save(); render(); } }, "Reveal the flaws →")));
+      return out;
+    }
+
+    var list = h("ol", { class: "rubric mt" });
+    lab.flaws.forEach(function (f, i) {
+      if (i < L.shown) list.appendChild(h("li", {}, h("span", { class: "num", text: String(i + 1) }), h("span", {}, h("b", { text: f.flaw }), h("span", { class: "guard", text: "The guard: " + f.guard }))));
+      else list.appendChild(h("li", { class: "hidden-flaw" }, h("span", { class: "num", text: String(i + 1) }), h("span", { text: "Not revealed yet" })));
+    });
+    out.appendChild(list);
+    var allShown = L.shown >= lab.flaws.length;
+    out.appendChild(h("div", { class: "nav" },
+      h("button", { class: "btn", onclick: function () { L.stage = "story"; save(); render(); } }, "← Back to the story"),
+      h("button", { class: "btn primary", id: "revealBtn", disabled: allShown, onclick: function () { L.shown++; save(); render(); } }, allShown ? "All flaws shown" : "Reveal next flaw"),
+      h("button", { class: "btn spacer", onclick: function () { S.lab = { id: null, stage: "pick", values: {}, shown: 0 }; save(); render(); } }, "New Mad Lab")));
+    if (L.shown > 0) {
+      out.appendChild(h("div", { class: "eyebrow mt2", text: "Award 1 point for each flaw a team named" }));
+      out.appendChild(awardGrid(id, lab.flaws.slice(0, L.shown).map(function (f, i) {
+        return { label: "Flaw " + (i + 1), title: f.flaw, get: function (a) { return !!a.k[i]; }, set: function (a, v) { a.k[i] = v; } };
+      }), false));
+    }
+    if (allShown) {
+      out.appendChild(h("div", { class: "defend mt" }, h("div", { class: "eyebrow", text: "Create · bonus point for the best rewrite" }), fill(lab.rewrite, L.values, h("div"))));
+    }
+    return out;
+  }
+
+  // ---------- render and navigation ----------
+  var stage = document.getElementById("stage");
+  function render() {
+    stage.textContent = "";
+    stage.appendChild(S.mode === "trivia" ? screenTrivia() : S.mode === "lab" ? screenLab() : screenHome());
+    document.querySelectorAll("[data-go]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.go === S.mode)); });
+    renderBoard();
+    confetti(S.mode === "trivia" && sequence()[S.pos] && sequence()[S.pos].kind === "final");
+  }
+  function go(mode) { S.mode = mode; save(); render(); window.scrollTo(0, 0); }
+  function step(d) {
+    var seq = sequence();
+    S.pos = Math.min(seq.length - 1, Math.max(0, S.pos + d));
+    stopTimer(); T.left = T.total; paintClock();
+    save(); render(); window.scrollTo(0, 0);
+  }
+  function toggleReveal() {
+    var scr = sequence()[S.pos];
+    if (S.mode !== "trivia" || !scr || scr.kind !== "item") return;
+    S.revealed[scr.id] = !S.revealed[scr.id];
+    stopTimer(); paintClock(); save(); render();
+  }
+  function resetGame() {
+    if (!window.confirm("Clear all scores and start over? Team names are kept.")) return;
+    var names = S.teams.map(function (t) { return t.name; }), theme = S.theme, length = S.length;
+    S = freshState(); S.theme = theme; S.length = length;
+    S.teams = names.map(function (n) { return { name: n, adj: 0, dbl: null }; });
+    save(); render();
+  }
+
+  document.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.go); }); });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea" || e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if (k === "t") { toggleTimer(); return; }
+    if (k === "r") { var b = document.getElementById("revealBtn"); if (b && !b.disabled) b.click(); return; }
+    if (S.mode !== "trivia") return;
+    if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
+  });
+
+  // ---------- theme and full screen ----------
+  var themeBtn = document.getElementById("themeBtn");
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", S.theme);
+    themeBtn.textContent = S.theme === "dark" ? "Light" : "Dark";
+  }
+  themeBtn.addEventListener("click", function () { S.theme = S.theme === "dark" ? "light" : "dark"; save(); applyTheme(); });
+  document.getElementById("fsBtn").addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  });
+
+  // ---------- confetti on the final screen ----------
+  var cv = document.getElementById("confetti"), raf = null, fired = false;
+  function confetti(on) {
+    if (!on) { fired = false; cv.hidden = true; if (raf) cancelAnimationFrame(raf); raf = null; return; }
+    if (fired || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || !cv.getContext) return;
+    fired = true; cv.hidden = false;
+    var ctx = cv.getContext("2d"), W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+    var colors = ["#F2B134", "#E4572E", "#0E9F7E", "#FFFFFF"], bits = [], start = performance.now();
+    for (var i = 0; i < 140; i++) bits.push({ x: Math.random() * W, y: -Math.random() * H * .5, r: 4 + Math.random() * 6, c: colors[i % 4], vx: -1 + Math.random() * 2, vy: 2 + Math.random() * 4, a: Math.random() * 6 });
+    (function frame(now) {
+      ctx.clearRect(0, 0, W, H);
+      bits.forEach(function (b) { b.x += b.vx; b.y += b.vy; b.a += .1; ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.r, b.r * (0.5 + Math.abs(Math.sin(b.a)))); });
+      if (now - start < 4500) raf = requestAnimationFrame(frame); else { cv.hidden = true; raf = null; }
+    })(start);
+  }
+
+  document.getElementById("brandTitle").textContent = G.title;
+  applyTheme(); paintClock(); render();
+})();
+</script>
+</body>
+</html>
