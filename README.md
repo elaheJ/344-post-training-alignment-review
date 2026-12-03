@@ -70,9 +70,8 @@ change.
 ## Colors
 
 The page uses the Illinois State University colors from the Graphic Standards. Red
-(`#CE1126`, Pantone 186C) and white are the main colors. Black, gray (`#AAAAAA`), and yellow
-(`#F9DD16`) appear in small amounts. The colors are CSS variables at the top of `index.html`.
-The page starts in the light theme. The **Dark** button switches to a black background.
+(`#CE1126`, Pantone 186C) and white are the main colors. Black and gray (`#AAAAAA`) appear in
+small amounts. The colors are CSS variables at the top of `index.html`.
 
 ## Sources
 

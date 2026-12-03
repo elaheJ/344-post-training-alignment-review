@@ -9,23 +9,16 @@
 <style>
   /* Illinois State University colors, from the Graphic Standards:
      red CE1126 (Pantone 186C) and white FFFFFF are the official colors.
-     Black 000000, gray AAAAAA and yellow F9DD16 are accents for small doses. */
+     Black 000000 and gray AAAAAA are accents for small doses. */
   :root {
     --bg: #FFFFFF; --card: #F3F3F3; --card2: #E6E6E6; --line: #C4C4C4;
     --text: #111111; --muted: #555555;
     --accent: #CE1126; --accent-ink: #FFFFFF; --accent-text: #CE1126;
-    --pop: #F9DD16; --pop-ink: #000000;
+    --pop-bg: rgba(206, 17, 38, .10);
     --good: #0A7F63; --good-bg: rgba(10, 127, 99, .12);
     --bad: #6B6B6B; --bad-bg: rgba(0, 0, 0, .06);
     --head: Georgia, "Times New Roman", serif;
     --body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  }
-  :root[data-theme="dark"] {
-    --bg: #0B0B0B; --card: #1B1B1B; --card2: #2A2A2A; --line: #474747;
-    --text: #FFFFFF; --muted: #AAAAAA;
-    --accent: #CE1126; --accent-ink: #FFFFFF; --accent-text: #F9DD16;
-    --good: #19B892; --good-bg: rgba(25, 184, 146, .16);
-    --bad: #AAAAAA; --bad-bg: rgba(255, 255, 255, .07);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -132,7 +125,7 @@
   .awards td.pts { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tog { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .3em .65em; font-weight: 600; font-size: .92em; margin: .1em .2em .1em 0; }
   .tog[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
-  .tog.dbl[aria-pressed="true"] { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
+  .tog.dbl[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
   .nav { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin-top: 1.6em; }
   .progress { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-bottom: 1.2em; }
@@ -156,7 +149,7 @@
   .labpick h3 { font-size: 1.3em; }
   .labform { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: .8em; }
   .story { font-family: var(--head); font-size: clamp(1.15em, 2.1vw, 1.6em); line-height: 1.55; background: var(--card); border-radius: 16px; padding: 1.1em 1.4em; }
-  mark { background: var(--pop); color: var(--pop-ink); padding: 0 .25em; border-radius: 6px; font-weight: 700; }
+  mark { background: var(--pop-bg); color: var(--accent); padding: 0 .25em; border-radius: 6px; font-weight: 700; }
 
   /* scoreboard */
   .board {
@@ -196,7 +189,6 @@
     <span class="clock" id="clock" role="timer" aria-live="off">1:00</span>
     <button class="btn small" id="timerGo" title="Start or pause the timer (T)">Start</button>
   </div>
-  <button class="btn small" id="themeBtn" title="Switch between dark and light">Light</button>
   <button class="btn small" id="fsBtn" title="Full screen">Full screen</button>
 </header>
 
@@ -236,7 +228,7 @@
   // ---------- state ----------
   function freshState() {
     return {
-      mode: "home", length: "quick", pos: 0, theme: "light",
+      mode: "home", length: "quick", pos: 0,
       teams: [{ name: "Team 1", adj: 0, dbl: null }, { name: "Team 2", adj: 0, dbl: null }, { name: "Team 3", adj: 0, dbl: null }],
       revealed: {}, picks: {}, awards: {},
       lab: { id: null, stage: "pick", values: {}, shown: 0 },
@@ -640,8 +632,8 @@
   }
   function resetGame() {
     if (!window.confirm("Clear all scores and start over? Team names are kept.")) return;
-    var names = S.teams.map(function (t) { return t.name; }), theme = S.theme, length = S.length;
-    S = freshState(); S.theme = theme; S.length = length;
+    var names = S.teams.map(function (t) { return t.name; }), length = S.length;
+    S = freshState(); S.length = length;
     S.teams = names.map(function (n) { return { name: n, adj: 0, dbl: null }; });
     save(); render();
   }
@@ -658,13 +650,7 @@
     else if (e.key === "ArrowLeft") step(-1);
   });
 
-  // ---------- theme and full screen ----------
-  var themeBtn = document.getElementById("themeBtn");
-  function applyTheme() {
-    document.documentElement.setAttribute("data-theme", S.theme);
-    themeBtn.textContent = S.theme === "dark" ? "Light" : "Dark";
-  }
-  themeBtn.addEventListener("click", function () { S.theme = S.theme === "dark" ? "light" : "dark"; save(); applyTheme(); });
+  // ---------- full screen ----------
   document.getElementById("fsBtn").addEventListener("click", function () {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
@@ -677,7 +663,7 @@
     if (fired || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || !cv.getContext) return;
     fired = true; cv.hidden = false;
     var ctx = cv.getContext("2d"), W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
-    var colors = ["#CE1126", "#F9DD16", "#AAAAAA", "#CE1126"], bits = [], start = performance.now();
+    var colors = ["#CE1126", "#AAAAAA", "#111111", "#CE1126"], bits = [], start = performance.now();
     for (var i = 0; i < 140; i++) bits.push({ x: Math.random() * W, y: -Math.random() * H * .5, r: 4 + Math.random() * 6, c: colors[i % 4], vx: -1 + Math.random() * 2, vy: 2 + Math.random() * 4, a: Math.random() * 6 });
     (function frame(now) {
       ctx.clearRect(0, 0, W, H);
@@ -687,7 +673,7 @@
   }
 
   document.getElementById("brandTitle").textContent = G.title;
-  applyTheme(); paintClock(); render();
+  paintClock(); render();
 })();
 </script>
 </body>
