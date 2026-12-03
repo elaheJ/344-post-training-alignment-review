@@ -3,24 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#CE1126">
 <title>344 Post-Training/Alignment Review</title>
 <meta name="description" content="A team trivia and mad-lib game for the IT 344 culminating session on LLM post-training.">
 <style>
+  /* Illinois State University colors, from the Graphic Standards:
+     red CE1126 (Pantone 186C) and white FFFFFF are the official colors.
+     Black 000000, gray AAAAAA and yellow F9DD16 are accents for small doses. */
   :root {
-    --bg: #12161F; --card: #1E2533; --card2: #2A3447; --line: #3A465C;
-    --text: #FFFFFF; --muted: #C9D1DC;
-    --accent: #F2B134; --accent-ink: #12161F; --accent-text: #F2B134;
-    --good: #19B892; --good-bg: rgba(25, 184, 146, .16);
-    --bad: #F0704C; --bad-bg: rgba(240, 112, 76, .14);
+    --bg: #FFFFFF; --card: #F3F3F3; --card2: #E6E6E6; --line: #C4C4C4;
+    --text: #111111; --muted: #555555;
+    --accent: #CE1126; --accent-ink: #FFFFFF; --accent-text: #CE1126;
+    --pop: #F9DD16; --pop-ink: #000000;
+    --good: #0A7F63; --good-bg: rgba(10, 127, 99, .12);
+    --bad: #6B6B6B; --bad-bg: rgba(0, 0, 0, .06);
     --head: Georgia, "Times New Roman", serif;
     --body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   }
-  :root[data-theme="light"] {
-    --bg: #FFFFFF; --card: #F1F3F6; --card2: #E2E6EC; --line: #C5CCD6;
-    --text: #12161F; --muted: #4D5664;
-    --accent: #F2B134; --accent-ink: #12161F; --accent-text: #8A5200;
-    --good: #0A7F63; --good-bg: rgba(14, 159, 126, .14);
-    --bad: #C2401C; --bad-bg: rgba(228, 87, 46, .12);
+  :root[data-theme="dark"] {
+    --bg: #0B0B0B; --card: #1B1B1B; --card2: #2A2A2A; --line: #474747;
+    --text: #FFFFFF; --muted: #AAAAAA;
+    --accent: #CE1126; --accent-ink: #FFFFFF; --accent-text: #F9DD16;
+    --good: #19B892; --good-bg: rgba(25, 184, 146, .16);
+    --bad: #AAAAAA; --bad-bg: rgba(255, 255, 255, .07);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -60,8 +65,8 @@
     font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.25em;
     min-width: 3.4em; text-align: center; padding: .15em .4em; border-radius: 8px; background: var(--card);
   }
-  .clock.low { color: var(--bad); }
-  .clock.done { background: var(--bad); color: #fff; animation: pulse .6s 4; }
+  .clock.low { color: var(--accent-text); }
+  .clock.done { background: var(--accent); color: var(--accent-ink); animation: pulse .6s 4; }
   @keyframes pulse { 50% { transform: scale(1.12); } }
 
   /* stage */
@@ -102,7 +107,7 @@
     flex: none; width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center;
     font-family: var(--head); font-weight: 700; background: var(--bg); border: 1px solid var(--line);
   }
-  .opt.picked { border-color: var(--accent); }
+  .opt.picked { border-color: var(--text); }
   .opt.right { border-color: var(--good); background: var(--good-bg); }
   .opt.right .letter { background: var(--good); color: #fff; border-color: var(--good); }
   .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
@@ -127,7 +132,7 @@
   .awards td.pts { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tog { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .3em .65em; font-weight: 600; font-size: .92em; margin: .1em .2em .1em 0; }
   .tog[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
-  .tog.dbl[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .tog.dbl[aria-pressed="true"] { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
 
   .nav { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin-top: 1.6em; }
   .progress { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-bottom: 1.2em; }
@@ -151,7 +156,7 @@
   .labpick h3 { font-size: 1.3em; }
   .labform { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: .8em; }
   .story { font-family: var(--head); font-size: clamp(1.15em, 2.1vw, 1.6em); line-height: 1.55; background: var(--card); border-radius: 16px; padding: 1.1em 1.4em; }
-  mark { background: var(--accent); color: var(--accent-ink); padding: 0 .25em; border-radius: 6px; font-weight: 700; }
+  mark { background: var(--pop); color: var(--pop-ink); padding: 0 .25em; border-radius: 6px; font-weight: 700; }
 
   /* scoreboard */
   .board {
@@ -231,7 +236,7 @@
   // ---------- state ----------
   function freshState() {
     return {
-      mode: "home", length: "quick", pos: 0, theme: "dark",
+      mode: "home", length: "quick", pos: 0, theme: "light",
       teams: [{ name: "Team 1", adj: 0, dbl: null }, { name: "Team 2", adj: 0, dbl: null }, { name: "Team 3", adj: 0, dbl: null }],
       revealed: {}, picks: {}, awards: {},
       lab: { id: null, stage: "pick", values: {}, shown: 0 },
@@ -672,7 +677,7 @@
     if (fired || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || !cv.getContext) return;
     fired = true; cv.hidden = false;
     var ctx = cv.getContext("2d"), W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
-    var colors = ["#F2B134", "#E4572E", "#0E9F7E", "#FFFFFF"], bits = [], start = performance.now();
+    var colors = ["#CE1126", "#F9DD16", "#AAAAAA", "#CE1126"], bits = [], start = performance.now();
     for (var i = 0; i < 140; i++) bits.push({ x: Math.random() * W, y: -Math.random() * H * .5, r: 4 + Math.random() * 6, c: colors[i % 4], vx: -1 + Math.random() * 2, vy: 2 + Math.random() * 4, a: Math.random() * 6 });
     (function frame(now) {
       ctx.clearRect(0, 0, W, H);

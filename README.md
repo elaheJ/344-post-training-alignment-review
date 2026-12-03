@@ -67,6 +67,13 @@ change.
 - A Mad Lab has a list of `fields`, a `story` with `{key}` placeholders, and a list of
   `flaws`. Write the story so the flaws hold for any words the class supplies.
 
+## Colors
+
+The page uses the Illinois State University colors from the Graphic Standards. Red
+(`#CE1126`, Pantone 186C) and white are the main colors. Black, gray (`#AAAAAA`), and yellow
+(`#F9DD16`) appear in small amounts. The colors are CSS variables at the top of `index.html`.
+The page starts in the light theme. The **Dark** button switches to a black background.
+
 ## Sources
 
 The scenario numbers come from the IT 344 course activities. Several are illustrative and
