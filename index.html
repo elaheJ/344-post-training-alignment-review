@@ -7,193 +7,439 @@
 <title>344 Post-Training/Alignment Review</title>
 <meta name="description" content="A team trivia and mad-lib game for the IT 344 culminating session on LLM post-training.">
 <style>
-  /* Illinois State University colors, from the Graphic Standards:
-     red CE1126 (Pantone 186C) and white FFFFFF are the official colors.
-     Black 000000 and gray AAAAAA are accents for small doses. */
   :root {
-    --bg: #FFFFFF; --card: #F3F3F3; --card2: #E6E6E6; --line: #C4C4C4;
-    --text: #111111; --muted: #555555;
-    --accent: #CE1126; --accent-ink: #FFFFFF; --accent-text: #CE1126;
-    --pop-bg: rgba(206, 17, 38, .10);
-    --good: #0A7F63; --good-bg: rgba(10, 127, 99, .12);
-    --bad: #6B6B6B; --bad-bg: rgba(0, 0, 0, .06);
-    --head: Georgia, "Times New Roman", serif;
-    --body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    /* Illinois State red and white, with warmer neutrals for the interface. */
+    color-scheme: light;
+    --bg: #f8f7f7;
+    --surface: #fff;
+    --soft: #f5f2f3;
+    --line: #e7dfe1;
+    --control-line: #bcb0b4;
+    --text: #21191c;
+    --muted: #62575b;
+    --accent: #ce1126;
+    --accent-dark: #a70c1e;
+    --accent-soft: #fff0f2;
+    --good: #17634b;
+    --good-bg: #edf8f3;
+    --radius: 20px;
+    --shadow: 0 2px 3px #32101a05, 0 10px 32px #32101a06;
+    --shell: 1280px;
+    --gutter: clamp(16px, 4vw, 48px);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; }
+  [hidden] { display: none !important; }
+  html { scroll-padding-bottom: 7rem; }
   body {
-    background: var(--bg); color: var(--text); font-family: var(--body);
-    font-size: clamp(16px, 1.25vw, 22px); line-height: 1.45;
-    min-height: 100vh; display: flex; flex-direction: column;
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 clamp(16px, 1.25vw, 21px) / 1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  h1, h2, h3 { font-family: var(--head); line-height: 1.15; margin: 0; text-wrap: balance; }
-  button, input, select { font: inherit; color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { line-height: 1.12; letter-spacing: -.035em; }
+  h1 { font-size: clamp(2rem, 4.2vw, 4rem); text-wrap: balance; overflow-wrap: anywhere; }
+  h2 { font-size: clamp(1.35rem, 2.1vw, 2rem); }
+  a { color: var(--accent-dark); text-underline-offset: .18em; }
+  button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  a { color: var(--accent-text); }
-
-  /* top bar */
-  .bar {
-    display: flex; flex-wrap: wrap; gap: .6em 1em; align-items: center;
-    padding: .7em clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--line);
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 3px; }
+  main [tabindex="-1"]:focus { outline: none; }
+  .bar, .board { background: var(--surface); }
+  .bar { border-bottom: 1px solid var(--line); }
+  .bar-inner, .board-inner {
+    max-width: var(--shell);
+    margin: 0 auto;
+    padding-inline: var(--gutter);
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
-  .brand { font-family: var(--head); font-weight: 700; font-size: 1.05em; margin-right: auto; }
-  .brand small { display: block; font-family: var(--body); font-weight: 600; font-size: .6em; letter-spacing: .14em; color: var(--accent-text); text-transform: uppercase; }
-  .tabs { display: flex; gap: .3em; flex-wrap: wrap; }
+  .bar-inner { min-height: 76px; flex-wrap: wrap; padding-block: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: .8em; font-weight: 750; margin-right: auto; line-height: 1.25; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-size: .9em;
+    font-weight: 800;
+  }
+  .tabs, .presets, .segmented {
+    display: inline-flex;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--soft);
+  }
+  .tabs { margin-inline: auto; }
+  .bar-tools, .timer { display: flex; align-items: center; gap: 8px; }
+  .bar-tools { margin-left: auto; }
+  .segmented .btn, .tabs .btn, .presets .btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    min-height: 36px;
+    padding: .35em .72em;
+  }
+  .segmented .btn:hover, .tabs .btn:hover, .presets .btn:hover { background: var(--surface); color: var(--text); }
+  .segmented .btn[aria-pressed="true"], .tabs .btn[aria-pressed="true"], .presets .btn[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--accent-dark);
+    box-shadow: 0 1px 4px #32101a18;
+  }
   .btn {
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: .45em .9em; font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55em;
+    min-height: 44px;
+    border: 1px solid var(--control-line);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: .6em 1em;
+    font-size: .86em;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
   }
-  .btn:hover { background: var(--card2); }
-  .btn[aria-pressed="true"], .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .btn.primary:hover { filter: brightness(1.06); }
-  .btn.big { font-size: 1.1em; padding: .65em 1.3em; }
-  .btn.small { font-size: .8em; padding: .3em .6em; }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
-
-  .timer { display: flex; align-items: center; gap: .35em; }
+  .btn:hover:not(:disabled) { background: var(--soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.big { padding: .8em 1.15em; }
+  .btn.small { font-size: .74em; padding: .45em .72em; min-height: 38px; }
+  .btn:disabled { opacity: .48; }
   .clock {
-    font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.25em;
-    min-width: 3.4em; text-align: center; padding: .15em .4em; border-radius: 8px; background: var(--card);
+    min-width: 3.4ch;
+    color: var(--text);
+    font-size: 1.08em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
   }
-  .clock.low { color: var(--accent-text); }
-  .clock.done { background: var(--accent); color: var(--accent-ink); animation: pulse .6s 4; }
-  @keyframes pulse { 50% { transform: scale(1.12); } }
+  .clock.low, .clock.done { color: var(--accent-dark); }
+  #timerGo { min-width: 4.8em; }
 
-  /* stage */
-  main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: clamp(18px, 3vw, 44px) clamp(16px, 3vw, 40px); }
-  .eyebrow { font-size: .72em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
-  .chips { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-bottom: .9em; }
-  .chip { font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .3em .7em; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
-  .chip.level { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .lede { color: var(--muted); max-width: 46em; }
-  .panel { background: var(--card); border-radius: 14px; padding: 1.1em 1.3em; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1em; }
-  .row { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; }
+  main { flex: 1; width: 100%; max-width: var(--shell); margin-inline: auto; padding: clamp(24px, 4vw, 48px) var(--gutter); }
+  .eyebrow {
+    color: var(--accent-dark);
+    font-size: .72em;
+    font-weight: 800;
+    letter-spacing: .095em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+  .lede { color: var(--muted); max-width: 65ch; }
+  .panel, .hero, .splash, .story, .labform {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .panel, .labform { padding: clamp(18px, 2.4vw, 30px); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .spacer { margin-left: auto; }
-  .mt { margin-top: 1.1em; } .mt2 { margin-top: 1.8em; }
+  .mt { margin-top: 18px; }
+  .mt2 { margin-top: 26px; }
 
-  /* home */
-  .hero h1 { font-size: clamp(2em, 5vw, 3.6em); }
-  .hero .lede { font-size: 1.1em; margin: .7em 0 0; }
-  .teamlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: .6em; }
-  .field { display: flex; flex-direction: column; gap: .25em; }
-  .field label { font-size: .78em; font-weight: 700; color: var(--muted); }
-  input[type="text"], select {
-    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .5em .7em; width: 100%;
+  /* Setup */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .52fr); overflow: hidden; }
+  .hero-copy { padding: clamp(24px, 3vw, 38px) clamp(24px, 4.2vw, 54px); align-self: center; }
+  .hero h1 {
+    margin-top: 12px;
+    font-size: clamp(2.5rem, 5.2vw, 4.7rem);
+    letter-spacing: -.065em;
+    line-height: 1.02;
+    text-wrap: wrap;
+    max-width: 13ch;
   }
-  ol.how { margin: .4em 0 0; padding-left: 1.2em; color: var(--muted); }
-  ol.how li { margin: .25em 0; }
-  ol.how b { color: var(--text); }
+  .hero .lede { margin-top: 16px; max-width: 47ch; }
+  .hero-art {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    background: radial-gradient(circle, #bf284137 1px, transparent 1.5px) center / 17px 17px, #f7e6e9;
+    border-left: 1px solid #efd8dd;
+  }
+  .answer-sheet {
+    width: min(62%, 210px);
+    padding: clamp(13px, 2vw, 23px);
+    background: #fff;
+    border: 1px solid #ebcdd3;
+    border-radius: 16px;
+    box-shadow: 12px 12px 0 #efc9d0, 14px 14px 36px #9a12251f;
+    transform: rotate(-8deg);
+    display: grid;
+    gap: clamp(8px, 1.25vw, 15px);
+  }
+  .sheet-row {
+    display: grid;
+    grid-template-columns: 1.5em minmax(0, 1fr);
+    align-items: center;
+    gap: .55em;
+    color: #8a6570;
+    font-weight: 750;
+  }
+  .sheet-row > span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 7px; background: #f7eaed; }
+  .sheet-row::after { content: ""; height: .29em; border-radius: 6px; background: #efdee2; }
+  .sheet-row.checked > span { background: var(--accent); color: #fff; }
+  .sheet-row.checked::after { background: #d64f61; }
+  .setup-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .setup-grid h2 { margin-bottom: 18px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { margin-bottom: 7px; }
+  .teamlist, .lengths { display: grid; gap: 9px; }
+  .teamlist { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+  .lengths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lengths .btn { flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; }
+  .lengths small { font-weight: 500; color: var(--muted); }
+  .lengths .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent); }
+  .setup-actions { border-top: 1px solid var(--line); padding-top: 16px; }
+  .field { display: grid; align-content: start; gap: 5px; min-width: 0; }
+  .field label, legend { font-size: .8em; font-weight: 700; }
+  input[type="text"] {
+    width: 100%;
+    min-height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--control-line);
+    border-radius: 10px;
+    padding: .55em .75em;
+  }
+  input::placeholder { color: var(--muted); }
+  .how { list-style: none; padding: 0; margin: 0; counter-reset: instructions; }
+  .how li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: 10px;
+    color: var(--muted);
+    font-size: .9em;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+  }
+  .how li::before {
+    counter-increment: instructions;
+    content: counter(instructions);
+    display: grid;
+    place-items: center;
+    align-self: start;
+    height: 1.75rem;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-weight: 800;
+  }
+  .how b { color: var(--text); }
+  .credits, .hint { color: var(--muted); font-size: .78em; }
+  .hint { margin-top: 12px; }
+  kbd { display: inline-block; padding: 0 .35em; border: 1px solid var(--control-line); border-radius: 4px; font: inherit; background: var(--surface); }
 
-  /* question */
-  .prompt { font-family: var(--head); font-size: clamp(1.25em, 2.5vw, 1.9em); line-height: 1.3; font-weight: 700; max-width: 34em; }
-  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: .7em; margin-top: 1.2em; }
+  /* Trivia */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 16px; }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: .25em .65em;
+    color: var(--muted);
+    font-size: .74em;
+    font-weight: 700;
+  }
+  .chip.level { background: var(--accent-soft); border-color: #f2cbd2; color: var(--accent-dark); }
+  .item-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .prompt { max-width: 48ch; font-size: clamp(1.5rem, 3vw, 2.65rem); line-height: 1.23; text-wrap: pretty; }
+  .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
   .opt {
-    display: flex; gap: .8em; align-items: flex-start; text-align: left; width: 100%;
-    background: var(--card); border: 2px solid transparent; border-radius: 14px; padding: .85em 1em;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 6px 12px;
+    min-width: 0;
+    width: 100%;
+    padding: clamp(12px, 1.6vw, 21px);
+    border: 1px solid var(--control-line);
+    border-radius: 14px;
+    text-align: left;
+    background: var(--surface);
   }
-  .opt:hover { background: var(--card2); }
-  .opt .letter {
-    flex: none; width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center;
-    font-family: var(--head); font-weight: 700; background: var(--bg); border: 1px solid var(--line);
+  .opt:hover:not([aria-disabled="true"]), .opt.picked { background: var(--accent-soft); border-color: var(--accent); }
+  .opt[aria-disabled="true"] { cursor: default; }
+  .opt .letter, .rubric .num {
+    display: grid;
+    place-items: center;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 7px;
+    background: var(--soft);
+    color: var(--muted);
+    font-weight: 800;
   }
-  .opt.picked { border-color: var(--text); }
+  .opt.picked .letter { background: var(--accent); color: #fff; }
   .opt.right { border-color: var(--good); background: var(--good-bg); }
-  .opt.right .letter { background: var(--good); color: #fff; border-color: var(--good); }
-  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
-  .opt.dim { opacity: .55; }
-  .opt .tag { margin-left: auto; font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-  .opt.right .tag { color: var(--good); } .opt.wrong .tag { color: var(--bad); }
+  .opt.right .letter { background: var(--good); color: #fff; }
+  .opt.wrong, .opt.dim { background: var(--soft); }
+  .opt .tag { grid-column: 2; color: var(--muted); font-size: .76em; font-weight: 800; }
+  .opt.right .tag { color: var(--good); }
 
-  .reveal { margin-top: 1.2em; display: grid; gap: .8em; }
-  .why { border-radius: 14px; padding: 1em 1.2em; background: var(--good-bg); border: 1px solid var(--good); }
-  .defend { border-radius: 14px; padding: 1em 1.2em; background: var(--card); border: 1px dashed var(--accent); }
-  .rubric { list-style: none; margin: .6em 0 0; padding: 0; display: grid; gap: .5em; }
-  .rubric li { display: flex; gap: .7em; align-items: flex-start; background: var(--card); border-radius: 12px; padding: .7em 1em; }
-  .rubric .num { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-family: var(--head); }
-  .rubric .guard { display: block; color: var(--muted); font-size: .9em; margin-top: .15em; }
-  .rubric li.hidden-flaw { opacity: .5; font-style: italic; }
+  .reveal { margin-top: 20px; display: grid; gap: 12px; }
+  .why, .defend { border-radius: 12px; padding: 14px 18px; border-left: 4px solid; }
+  .why { background: var(--good-bg); border-color: var(--good); }
+  .why .eyebrow { color: var(--good); }
+  .defend { background: var(--accent-soft); border-color: var(--accent); }
+  .why .eyebrow, .defend .eyebrow { margin-bottom: 4px; }
+  .rubric { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .rubric li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .rubric .num { background: var(--accent-soft); color: var(--accent-dark); }
+  .rubric .guard { display: block; color: var(--muted); font-size: .9em; margin-top: 3px; }
+  .rubric li.hidden-flaw { color: var(--muted); background: transparent; border-style: dashed; }
+  .rubric .hidden-flaw .num { background: var(--soft); color: var(--muted); }
 
-  /* award grid */
-  .awards { margin-top: .4em; overflow-x: auto; }
-  .awards table { border-collapse: collapse; width: 100%; font-size: .9em; }
-  .awards th, .awards td { padding: .4em .5em; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  .awards th { font-size: .78em; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .awards td.pts { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .tog { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .3em .65em; font-weight: 600; font-size: .92em; margin: .1em .2em .1em 0; }
-  .tog[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
-  .tog.dbl[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .awards { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .awards table { width: 100%; border-collapse: collapse; }
+  .awards th, .awards td { text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); padding: 8px clamp(8px, 2vw, 16px); }
+  .awards thead th { background: var(--soft); color: var(--muted); font-size: .75em; white-space: nowrap; }
+  .awards tbody th { font-size: .88em; overflow-wrap: anywhere; }
+  .awards tbody tr:last-child > * { border-bottom: 0; }
+  .awards td.pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tog { min-height: 36px; background: var(--surface); border: 1px solid var(--control-line); border-radius: 8px; padding: .3em .65em; font-weight: 700; font-size: .8em; margin: 2px; }
+  .tog:hover:not(:disabled) { background: var(--soft); }
+  .tog[aria-pressed="true"], .tog[aria-pressed="true"]:hover { background: var(--good); border-color: var(--good); color: #fff; }
+  .tog.dbl[aria-pressed="true"], .tog.dbl[aria-pressed="true"]:hover { background: var(--accent); border-color: var(--accent); }
 
-  .nav { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin-top: 1.6em; }
-  .progress { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-bottom: 1.2em; }
-  .progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
-
-  /* round intro, final */
-  .splash { text-align: center; padding: clamp(1em, 6vh, 5em) 0; }
-  .splash .verb { font-family: var(--head); font-size: clamp(3em, 11vw, 8em); font-weight: 700; color: var(--accent-text); line-height: 1; }
-  .splash h2 { font-size: clamp(1.4em, 3.4vw, 2.6em); margin-top: .3em; }
-  .splash .lede { margin: 1em auto 0; font-size: 1.1em; }
-  .podium { display: grid; gap: .6em; max-width: 640px; margin: 1.4em auto 0; text-align: left; }
-  .podium .place { display: flex; align-items: center; gap: 1em; background: var(--card); border-radius: 14px; padding: .8em 1.2em; }
-  .podium .place.first { background: var(--accent); color: var(--accent-ink); font-size: 1.25em; }
-  .podium .rank { font-family: var(--head); font-weight: 700; width: 1.6em; }
-  .podium .score { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-  /* mad lab */
-  .labpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .8em; }
-  .labpick button { text-align: left; padding: 1.1em 1.2em; border-radius: 14px; background: var(--card); border: 2px solid transparent; }
-  .labpick button:hover { border-color: var(--accent); }
-  .labpick h3 { font-size: 1.3em; }
-  .labform { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: .8em; }
-  .story { font-family: var(--head); font-size: clamp(1.15em, 2.1vw, 1.6em); line-height: 1.55; background: var(--card); border-radius: 16px; padding: 1.1em 1.4em; }
-  mark { background: var(--pop-bg); color: var(--accent); padding: 0 .25em; border-radius: 6px; font-weight: 700; }
-
-  /* scoreboard */
-  .board {
-    position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: .5em; align-items: center;
-    padding: .6em clamp(16px, 3vw, 40px); background: var(--bg); border-top: 1px solid var(--line);
+  .nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .progress { height: 5px; border-radius: 5px; overflow: hidden; background: var(--line); margin-bottom: 18px; }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width .24s ease; }
+  .splash { text-align: center; padding: clamp(26px, 5vw, 62px) clamp(16px, 4vw, 48px); }
+  .splash.round {
+    background: radial-gradient(ellipse at 50% 125%, #f5c5ce, transparent 60%), var(--surface);
+    border-color: #ecd0d7;
   }
-  .team { display: flex; align-items: center; gap: .5em; background: var(--card); border-radius: 12px; padding: .35em .5em .35em .9em; }
-  .team.lead { box-shadow: inset 0 0 0 2px var(--accent); }
-  .team .nm { font-weight: 700; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .team .sc { font-family: var(--head); font-size: 1.4em; font-weight: 700; min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
-  .team .pm { width: 1.9em; height: 1.9em; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; padding: 0; }
-  .board .hint { margin-left: auto; font-size: .75em; color: var(--muted); }
-  kbd { font: inherit; font-size: .85em; border: 1px solid var(--line); border-radius: 5px; padding: 0 .35em; background: var(--card); }
+  .splash h1 { margin-inline: auto; max-width: 23ch; }
+  .splash .verb { color: var(--accent-dark); font-size: clamp(3.2rem, 10vw, 8rem); letter-spacing: -.075em; line-height: 1.05; }
+  .splash h2 { margin-top: 8px; }
+  .splash .lede { margin: 14px auto 0; }
+  .splash .eyebrow { margin-bottom: 9px; }
+  .podium { display: grid; gap: 8px; max-width: 620px; margin: 20px auto 0; text-align: left; padding: 0; list-style: none; }
+  .place { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; overflow-wrap: anywhere; }
+  .place.first { background: var(--accent-soft); border-color: #efcbd2; }
+  .place .rank { display: grid; place-items: center; width: 2em; height: 2em; border-radius: 8px; background: var(--surface); font-weight: 800; }
+  .place.first .rank { background: var(--accent); color: #fff; }
+  .place .score { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .exit-ticket { max-width: 620px; margin: 20px auto 0; text-align: left; }
 
+  /* Mad Lab */
+  .lab-heading h1 { margin-top: 8px; max-width: 24ch; text-wrap: wrap; }
+  .labpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+  .labpick button {
+    display: grid;
+    align-content: start;
+    text-align: left;
+    gap: 9px;
+    border-radius: var(--radius);
+    border: 1px solid var(--control-line);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    padding: clamp(16px, 2vw, 25px);
+  }
+  .labpick button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .labpick .lab-title { display: flex; justify-content: space-between; gap: 10px; font-size: 1.24em; font-weight: 800; letter-spacing: -.035em; }
+  .labpick .lab-title span:last-child { color: var(--accent-dark); font-weight: 700; }
+  .labpick .lede { font-size: .88em; }
+  .labform { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+  .lab-actions { grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid var(--line); }
+  .story { padding: clamp(16px, 3vw, 38px); }
+  .story p { font-size: clamp(1.05rem, 2vw, 1.6rem); line-height: 1.6; max-width: 69ch; }
+  mark { background: var(--accent-soft); color: var(--accent-dark); font-weight: 750; border-radius: 4px; padding-inline: .14em; overflow-wrap: anywhere; }
+
+  /* Scoreboard */
+  .board { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); box-shadow: 0 -4px 24px #32101a08; }
+  .board-inner { padding-block: 9px; }
+  .board .eyebrow { color: var(--muted); flex: none; }
+  .team-strip { display: flex; gap: 8px; min-width: 0; padding: 4px; overflow-x: auto; }
+  .team {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 5px 4px 10px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .team.lead { background: var(--accent-soft); border-color: #deb0ba; }
+  .team .nm { font-size: .8em; font-weight: 750; max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team .sc { min-width: 1.7ch; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .team .pm { width: 30px; height: 32px; border-radius: 7px; border: 1px solid var(--control-line); background: var(--surface); padding: 0; font-weight: 700; }
+  .team .pm:hover { color: var(--accent-dark); border-color: var(--accent); }
   canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-  @media (max-width: 640px) {
-    .board .hint { display: none; } .brand { width: 100%; }
-    .board { flex-wrap: nowrap; overflow-x: auto; }
-    .team { flex: none; padding: .25em .4em .25em .7em; } .team .sc { font-size: 1.15em; }
-    .opt { flex-wrap: wrap; } .opt > span:nth-child(2) { flex: 1; } .opt .tag { width: 100%; margin-left: 3.5em; }
+  @media (max-width: 940px) {
+    .bar-inner { gap: 8px 12px; }
+    .brand { flex: 1 0 100%; }
+    .tabs { margin-inline: 0; }
   }
+  @media (max-width: 740px) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(140px, .4fr); }
+    .setup-grid, .opts { grid-template-columns: minmax(0, 1fr); }
+    .board-inner { gap: 7px; }
+  }
+  @media (max-width: 500px) {
+    .bar-tools { margin-left: 0; flex: 1 0 100%; flex-wrap: wrap; }
+    .bar-inner { padding-block: 10px; }
+    .bar-tools #fsBtn { margin-left: auto; }
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .hero-art { display: none; }
+    .teamlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .setup-actions .spacer, .lab-actions .spacer { margin-left: 0; }
+    .board-inner { display: block; padding-block: 4px; }
+    .board .eyebrow { display: block; padding-left: 4px; }
+    .item-count { margin-left: 0; }
+  }
+  @media (max-height: 420px) { .board { position: static; } }
+  @media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }
 </style>
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><small>344 Post-Training/Alignment Review</small><span id="brandTitle"></span></div>
-  <nav class="tabs" aria-label="Game sections">
-    <button class="btn" data-go="home">Setup</button>
-    <button class="btn" data-go="trivia">Trivia</button>
-    <button class="btn" data-go="lab">Mad Lab</button>
-  </nav>
-  <div class="timer" aria-label="Timer">
-    <button class="btn small" data-secs="30" title="Set 30 seconds">30</button>
-    <button class="btn small" data-secs="60" title="Set 60 seconds">60</button>
-    <button class="btn small" data-secs="90" title="Set 90 seconds">90</button>
-    <span class="clock" id="clock" role="timer" aria-live="off">1:00</span>
-    <button class="btn small" id="timerGo" title="Start or pause the timer (T)">Start</button>
+  <div class="bar-inner">
+    <div class="brand"><span class="brand-mark">344</span><span>Post-Training &amp; Alignment Review</span></div>
+    <nav class="tabs" aria-label="Game sections">
+      <button class="btn" data-go="home">Setup</button>
+      <button class="btn" data-go="trivia">Trivia</button>
+      <button class="btn" data-go="lab">Mad Lab</button>
+    </nav>
+    <div class="bar-tools">
+      <div class="timer" role="group" aria-label="Timer">
+        <div class="presets" role="group" aria-label="Timer presets">
+          <button class="btn small" data-secs="30" aria-label="30 seconds">30s</button>
+          <button class="btn small" data-secs="60" aria-label="60 seconds">60s</button>
+          <button class="btn small" data-secs="90" aria-label="90 seconds">90s</button>
+        </div>
+        <span class="clock" id="clock" role="timer" aria-live="off">1:00</span>
+        <button class="btn small" id="timerGo" title="Start or pause the timer (T)">Start</button>
+      </div>
+      <button class="btn small" id="fsBtn" title="Full screen">Full screen</button>
+    </div>
   </div>
-  <button class="btn small" id="fsBtn" title="Full screen">Full screen</button>
 </header>
 
-<main id="stage" aria-live="polite"></main>
-<footer class="board" id="board" aria-label="Scoreboard"></footer>
+<main id="stage"></main>
+<footer class="board" aria-label="Scoreboard">
+  <div class="board-inner">
+    <span class="eyebrow">Scoreboard</span>
+    <div class="team-strip" id="board"></div>
+  </div>
+</footer>
 <canvas id="confetti" hidden></canvas>
 <noscript><p style="padding:2em">This game needs JavaScript.</p></noscript>
 
@@ -282,18 +528,21 @@
   // ---------- scoreboard ----------
   function renderBoard() {
     var board = document.getElementById("board");
+    var activeId = board.contains(document.activeElement) && document.activeElement.id;
+    var scrollLeft = board.scrollLeft;
     board.textContent = "";
     var scores = S.teams.map(function (_, t) { return teamScore(t); });
     var top = Math.max.apply(null, scores);
     S.teams.forEach(function (team, t) {
       board.appendChild(h("div", { class: "team" + (scores[t] === top && top > 0 ? " lead" : "") },
-        h("span", { class: "nm", text: team.name }),
-        h("button", { class: "pm", "aria-label": "Take one point from " + team.name, onclick: function () { team.adj = (team.adj || 0) - 1; save(); renderBoard(); } }, "−"),
+        h("span", { class: "nm", title: team.name, text: team.name }),
+        h("button", { class: "pm", id: "minus-" + t, "aria-label": "Take one point from " + team.name, onclick: function () { team.adj = (team.adj || 0) - 1; save(); renderBoard(); } }, "−"),
         h("span", { class: "sc", text: String(scores[t]) }),
-        h("button", { class: "pm", "aria-label": "Give one point to " + team.name, onclick: function () { team.adj = (team.adj || 0) + 1; save(); renderBoard(); } }, "+")
+        h("button", { class: "pm", id: "plus-" + t, "aria-label": "Give one point to " + team.name, onclick: function () { team.adj = (team.adj || 0) + 1; save(); renderBoard(); } }, "+")
       ));
     });
-    board.appendChild(h("span", { class: "hint" }, h("kbd", { text: "←" }), " ", h("kbd", { text: "→" }), " move   ", h("kbd", { text: "R" }), " reveal   ", h("kbd", { text: "T" }), " timer"));
+    board.scrollLeft = scrollLeft;
+    if (activeId) document.getElementById(activeId).focus({ preventScroll: true });
   }
 
   // ---------- timer ----------
@@ -305,7 +554,12 @@
     clock.className = "clock" + (T.left === 0 ? " done" : T.left <= 10 && T.running ? " low" : "");
     timerGo.textContent = T.running ? "Pause" : "Start";
   }
-  function setTimer(secs) { stopTimer(); T.total = T.left = secs; paintClock(); }
+  function setTimer(secs) {
+    stopTimer(); T.total = T.left = secs; paintClock();
+    document.querySelectorAll("[data-secs]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.secs) === secs));
+    });
+  }
   function stopTimer() { T.running = false; clearInterval(T.handle); T.handle = null; }
   function toggleTimer() {
     if (T.running) { stopTimer(); paintClock(); return; }
@@ -324,30 +578,31 @@
   // ---------- award grid ----------
   // cols: array of { label, get(a), set(a, v) } toggles; allowDouble adds the once-per-game 2x token.
   function awardGrid(id, cols, allowDouble) {
-    var table = h("table"), head = h("tr", {}, h("th", { text: "Team" }), h("th", { text: "Award" }), h("th", { text: "This item" }));
+    var table = h("table", { "aria-label": "Points for this item" });
+    var head = h("tr", {}, h("th", { scope: "col", text: "Team" }), h("th", { scope: "col", text: "Award" }), h("th", { scope: "col", text: "Points" }));
     table.appendChild(h("thead", {}, head));
     var body = h("tbody");
     S.teams.forEach(function (team, t) {
       var cell = h("td");
-      cols.forEach(function (c) {
+      cols.forEach(function (c, i) {
         var a = award(id, t);
         cell.appendChild(h("button", {
-          class: "tog", "aria-pressed": String(!!c.get(a)), title: c.title || c.label,
+          class: "tog", id: "award-" + t + "-" + i, "aria-pressed": String(!!c.get(a)), title: c.title || c.label,
           onclick: function () { c.set(a, !c.get(a)); save(); render(); },
         }, c.label));
       });
       if (allowDouble) {
         var used = team.dbl && team.dbl !== id;
         cell.appendChild(h("button", {
-          class: "tog dbl", "aria-pressed": String(team.dbl === id), disabled: used,
+          class: "tog dbl", id: "double-" + t, "aria-pressed": String(team.dbl === id), disabled: used,
           title: used ? "Double already used on another item" : "Double this team's points on this item. One use per game.",
           onclick: function () { team.dbl = team.dbl === id ? null : id; save(); render(); },
         }, "2×"));
       }
-      body.appendChild(h("tr", {}, h("td", { text: team.name }), cell, h("td", { class: "pts", text: "+" + itemPoints(id, t) })));
+      body.appendChild(h("tr", {}, h("th", { scope: "row", text: team.name }), cell, h("td", { class: "pts", text: "+" + itemPoints(id, t) })));
     });
     table.appendChild(body);
-    return h("div", { class: "awards" }, table);
+    return h("div", { class: "awards", role: "region", "aria-label": "Team awards", tabindex: "0" }, table);
   }
 
   // ---------- screens ----------
@@ -363,42 +618,49 @@
       while (S.teams.length < n) S.teams.push({ name: "Team " + (S.teams.length + 1), adj: 0, dbl: null });
       S.teams.length = n; save(); render();
     }
-    var count = h("div", { class: "row" }, h("span", { class: "eyebrow", text: "Teams" }));
+    var count = h("div", { class: "segmented" });
     [2, 3, 4, 5, 6].forEach(function (n) {
-      count.appendChild(h("button", { class: "btn small", "aria-pressed": String(S.teams.length === n), onclick: function () { setCount(n); } }, String(n)));
+      count.appendChild(h("button", { class: "btn small", id: "team-count-" + n, "aria-label": n + " teams", "aria-pressed": String(S.teams.length === n), onclick: function () { setCount(n); } }, String(n)));
     });
-    var len = h("div", { class: "row" }, h("span", { class: "eyebrow", text: "Length" }));
-    [["quick", "Quick · 8 items · about 20 min"], ["full", "Full · 15 items · about 40 min"]].forEach(function (o) {
-      len.appendChild(h("button", { class: "btn small", "aria-pressed": String(S.length === o[0]), onclick: function () { S.length = o[0]; S.pos = 0; save(); render(); } }, o[1]));
+    var lengths = h("div", { class: "lengths" });
+    [["quick", "Quick", "8 items · about 20 min"], ["full", "Full", "15 items · about 40 min"]].forEach(function (o) {
+      lengths.appendChild(h("button", { class: "btn", id: "length-" + o[0], "aria-pressed": String(S.length === o[0]), onclick: function () { S.length = o[0]; S.pos = 0; save(); render(); } },
+        h("span", { text: o[1] }), h("small", { text: o[2] })));
     });
 
-    return h("div", {},
+    return h("div", { class: "setup" },
       h("section", { class: "hero" },
-        h("div", { class: "eyebrow", text: "Team game · Analyze · Evaluate · Create" }),
-        h("h1", { text: G.title }),
-        h("p", { class: "lede", text: G.tagline })
+        h("div", { class: "hero-copy" },
+          h("div", { class: "eyebrow", text: "IT 344 · Culminating game" }),
+          h("h1", { text: G.title }),
+          h("p", { class: "lede", text: "Earn points by diagnosing, judging, or designing experiments." })),
+        h("div", { class: "hero-art", "aria-hidden": "true" },
+          h("div", { class: "answer-sheet" }, LETTERS.map(function (letter, i) {
+            return h("div", { class: "sheet-row" + (i === 1 ? " checked" : "") }, h("span", { text: i === 1 ? "✓" : letter }));
+          })))
       ),
-      h("div", { class: "grid2 mt2" },
+      h("div", { class: "setup-grid mt" },
         h("section", { class: "panel" },
-          count, h("div", { class: "mt" }, teamInputs), h("div", { class: "mt" }, len),
-          h("div", { class: "row mt2" },
-            h("button", { class: "btn primary big", onclick: function () { go("trivia"); } }, S.pos > 0 ? "Resume trivia" : "Start trivia"),
-            h("button", { class: "btn big", onclick: function () { go("lab"); } }, "Open Mad Lab"),
-            h("button", { class: "btn small spacer", onclick: resetGame }, "Reset scores")
-          )
+          h("h2", { text: "Set up your game" }),
+          h("fieldset", {}, h("legend", { text: "Number of teams" }), count, teamInputs),
+          h("fieldset", { class: "mt" }, h("legend", { text: "Game length" }), lengths),
+          h("div", { class: "row setup-actions mt" },
+            h("button", { class: "btn primary big", onclick: function () { go("trivia"); } }, S.pos > 0 ? "Resume trivia →" : "Start trivia →"),
+            h("button", { class: "btn", onclick: function () { go("lab"); } }, "Open Mad Lab"),
+            h("button", { class: "btn quiet small spacer", id: "reset", onclick: resetGame }, "Reset scores"))
         ),
         h("section", { class: "panel" },
-          h("div", { class: "eyebrow", text: "How to play" }),
+          h("h2", { text: "How to play" }),
           h("ol", { class: "how" },
-            h("li", {}, h("b", { text: "Project this page. " }), "Teams answer on paper or a small whiteboard."),
-            h("li", {}, h("b", { text: "Lock in, then reveal. " }), "Teams hold up A, B, C, or D before you press Reveal."),
-            h("li", {}, h("b", { text: "Defend it. " }), "After each reveal, one team answers the follow-up for a bonus point."),
-            h("li", {}, h("b", { text: "Double once. " }), "Each team can mark one item 2× before the reveal."),
-            h("li", {}, h("b", { text: "Mad Lab. " }), "The class supplies words. The page writes a flawed study. Teams find the flaws.")
-          )
+            h("li", {}, h("span", {}, h("b", { text: "Project the game. " }), "Teams answer on paper or a small whiteboard.")),
+            h("li", {}, h("span", {}, h("b", { text: "Lock in, then reveal. " }), "Teams hold up A, B, C, or D before you press Reveal.")),
+            h("li", {}, h("span", {}, h("b", { text: "Defend it. " }), "Award one bonus point for a strong defense. Each team can double once.")),
+            h("li", {}, h("span", {}, h("b", { text: "Try Mad Lab. " }), "Supply words for a flawed study, then have teams find the flaws."))
+          ),
+          h("p", { class: "hint" }, h("kbd", { text: "←" }), " ", h("kbd", { text: "→" }), " Navigate · ", h("kbd", { text: "R" }), " Reveal · ", h("kbd", { text: "T" }), " Timer")
         )
       ),
-      h("p", { class: "lede mt2" }, "Some items draw on Nathan Lambert’s ",
+      h("p", { class: "credits mt" }, "Some items draw on Nathan Lambert’s ",
         h("a", { href: G.sources[0].url, target: "_blank", rel: "noopener", text: "RLHF Book" }), " and ",
         h("a", { href: G.sources[1].url, target: "_blank", rel: "noopener", text: "Interconnects" }), ".")
     );
@@ -408,23 +670,25 @@
     var pct = Math.round(100 * S.pos / Math.max(1, seq.length - 1));
     return h("div", { class: "progress", role: "progressbar", "aria-valuenow": String(pct), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Game progress" }, h("i", { style: "width:" + pct + "%" }));
   }
-  function navRow(seq, extra) {
+  function navRow(seq, extra, nextLabel) {
+    var hasNext = S.pos < seq.length - 1;
+    var waitingForReveal = extra && extra.classList.contains("primary");
     return h("div", { class: "nav" },
       h("button", { class: "btn", disabled: S.pos === 0, onclick: function () { step(-1); } }, "← Back"),
       extra || null,
-      h("button", { class: "btn primary spacer", disabled: S.pos >= seq.length - 1, onclick: function () { step(1); } }, "Next →")
+      hasNext ? h("button", { class: "btn spacer" + (waitingForReveal ? "" : " primary"), onclick: function () { step(1); } }, nextLabel || "Next →") : null
     );
   }
 
   function screenRound(seq, scr) {
     var r = G.rounds[scr.round];
-    return h("div", {}, progressBar(seq),
-      h("section", { class: "splash" },
+    return h("div", { class: "round-screen" }, progressBar(seq),
+      h("section", { class: "splash round" },
         h("div", { class: "eyebrow", text: r.name + " · " + scr.count + " items" }),
-        h("div", { class: "verb", text: r.verb }),
+        h("h1", { class: "verb", text: r.verb }),
         h("h2", { text: r.headline }),
         h("p", { class: "lede", text: r.blurb })
-      ), navRow(seq));
+      ), navRow(seq, null, "Start round →"));
   }
 
   function chipsFor(q, n, of) {
@@ -433,7 +697,7 @@
       h("span", { class: "chip level", text: r.verb }),
       h("span", { class: "chip", text: q.topic }),
       h("span", { class: "chip", text: q.round === "create" ? "Up to " + r.points + " points" : r.points + (r.points === 1 ? " point" : " points") }),
-      h("span", { class: "chip", text: "Item " + n + " of " + of })
+      h("span", { class: "chip item-count", text: "Item " + n + " of " + of })
     );
   }
 
@@ -447,7 +711,7 @@
         else if (i === pick) { cls += " wrong"; tag = "Class pick"; }
         else cls += " dim";
       } else if (i === pick) cls += " picked";
-      opts.appendChild(h("button", { class: cls, "aria-pressed": String(i === pick), onclick: function () { if (!S.revealed[q.id]) { S.picks[q.id] = i; save(); render(); } } },
+      opts.appendChild(h("button", { class: cls, id: "option-" + i, "aria-disabled": shown ? "true" : null, "aria-pressed": String(i === pick), onclick: function () { if (!S.revealed[q.id]) { S.picks[q.id] = i; save(); render(); } } },
         h("span", { class: "letter", text: LETTERS[i] }), h("span", { text: text }), tag ? h("span", { class: "tag", text: tag }) : null));
     });
     var reveal = null;
@@ -461,9 +725,10 @@
         ], true)
       );
     }
-    return h("div", {}, progressBar(seq), chipsFor(q, n, of),
-      h("h2", { class: "prompt", text: q.prompt }), opts, reveal,
-      navRow(seq, h("button", { class: "btn" + (shown ? "" : " primary"), id: "revealBtn", onclick: toggleReveal }, shown ? "Hide answer" : "Reveal")));
+    return h("div", { class: "question-screen" }, progressBar(seq), chipsFor(q, n, of),
+      h("h1", { class: "prompt", text: q.prompt }), opts,
+      navRow(seq, h("button", { class: "btn" + (shown ? "" : " primary"), id: "revealBtn", onclick: toggleReveal }, shown ? "Hide answer" : "Reveal")),
+      reveal);
   }
 
   function screenDesign(seq, q, n, of) {
@@ -480,33 +745,33 @@
         }), true)
       );
     }
-    return h("div", {}, progressBar(seq), chipsFor(q, n, of),
-      h("h2", { class: "prompt", text: q.prompt }),
+    return h("div", { class: "question-screen" }, progressBar(seq), chipsFor(q, n, of),
+      h("h1", { class: "prompt", text: q.prompt }),
       h("p", { class: "lede mt", text: "Teams have " + q.seconds + " seconds to write a design. Then one member reads it aloud." }),
       h("div", { class: "row mt" }, h("button", { class: "btn", onclick: function () { setTimer(q.seconds); toggleTimer(); } }, "Start " + q.seconds + "-second timer")),
-      reveal,
-      navRow(seq, h("button", { class: "btn" + (shown ? "" : " primary"), id: "revealBtn", onclick: toggleReveal }, shown ? "Hide rubric" : "Show rubric")));
+      navRow(seq, h("button", { class: "btn" + (shown ? "" : " primary"), id: "revealBtn", onclick: toggleReveal }, shown ? "Hide rubric" : "Show rubric")),
+      reveal);
   }
 
   function screenFinal(seq) {
     var ranked = S.teams.map(function (team, t) { return { name: team.name, score: teamScore(t) }; }).sort(function (a, b) { return b.score - a.score; });
     var top = ranked[0].score, tie = ranked.filter(function (r) { return r.score === top; }).length > 1;
-    var podium = h("div", { class: "podium" });
-    ranked.forEach(function (r, i) {
+    var podium = h("ol", { class: "podium", role: "list" });
+    ranked.forEach(function (r) {
       var rank = ranked.findIndex(function (x) { return x.score === r.score; }) + 1;
-      podium.appendChild(h("div", { class: "place" + (r.score === top ? " first" : "") },
+      podium.appendChild(h("li", { class: "place" + (r.score === top ? " first" : "") },
         h("span", { class: "rank", text: String(rank) }), h("span", { text: r.name }), h("span", { class: "score", text: r.score + (r.score === 1 ? " point" : " points") })));
     });
-    return h("div", {}, progressBar(seq),
+    return h("div", { class: "final-screen" }, progressBar(seq),
       h("section", { class: "splash" },
         h("div", { class: "eyebrow", text: "Final score" }),
-        h("h2", { text: tie ? "A tie at the top. Settle it in the Mad Lab." : ranked[0].name + " wins" }),
+        h("h1", { text: tie ? "A tie at the top. Settle it in the Mad Lab." : ranked[0].name + " wins" }),
         podium,
-        h("div", { class: "panel mt2", style: "max-width:640px;margin-left:auto;margin-right:auto;text-align:left" },
+        h("div", { class: "defend exit-ticket" },
           h("div", { class: "eyebrow", text: "Exit ticket · everyone" }),
           h("div", { text: "Name one thing your project held fixed. Write the smallest experiment that would test it." }))
       ),
-      navRow(seq, h("button", { class: "btn", onclick: function () { go("lab"); } }, "Open Mad Lab")));
+      navRow(seq, h("button", { class: "btn primary spacer", onclick: function () { go("lab"); } }, "Open Mad Lab")));
   }
 
   function screenTrivia() {
@@ -539,12 +804,15 @@
       var picks = h("div", { class: "labpick mt" });
       G.labs.forEach(function (l) {
         picks.appendChild(h("button", { onclick: function () { S.lab = { id: l.id, stage: "form", values: {}, shown: 0 }; save(); render(); } },
-          h("div", { class: "eyebrow", text: l.fields.length + " blanks · " + l.flaws.length + " planted flaws" }), h("h3", { text: l.title }), h("div", { class: "lede", text: l.blurb })));
+          h("span", { class: "lab-title" }, h("span", { text: l.title }), h("span", { "aria-hidden": "true", text: "→" })),
+          h("span", { class: "lede", text: l.blurb }),
+          h("span", { class: "eyebrow", text: l.fields.length + " blanks · " + l.flaws.length + " planted flaws" })));
       });
-      return h("div", {},
-        h("div", { class: "eyebrow", text: "Mad Lab · Evaluate and create" }),
-        h("h1", { text: "Fill the blanks. Then find what is wrong with the study." }),
-        h("p", { class: "lede mt", text: "The class supplies the words. Whatever they choose, the study that comes out has real methodological flaws from this course. Teams earn a point for each flaw they catch." }),
+      return h("div", { class: "lab-pick" },
+        h("section", { class: "lab-heading" },
+          h("div", { class: "eyebrow", text: "Mad Lab · Evaluate and create" }),
+          h("h1", { text: "Build a study. Find the flaws." }),
+          h("p", { class: "lede mt", text: "Choose a scenario and ask the class to fill in the blanks. Teams earn a point for each methodological flaw they find in the study." })),
         picks);
     }
 
@@ -554,27 +822,30 @@
         lab.fields.forEach(function (f) { var v = form.elements[f.key].value.trim(); L.values[f.key] = v || pickSample(f); });
         L.stage = "story"; L.shown = 0; save(); render();
       } });
-      lab.fields.forEach(function (f, i) {
+      lab.fields.forEach(function (f) {
         form.appendChild(h("div", { class: "field" },
-          h("label", { for: "f_" + f.key, text: (i + 1) + ". " + f.label }),
+          h("label", { for: "f_" + f.key, text: f.label }),
           h("input", { type: "text", id: "f_" + f.key, name: f.key, maxlength: "40", autocomplete: "off", value: L.values[f.key] || "", placeholder: "e.g. " + f.samples[0] })));
       });
-      form.appendChild(h("div", { class: "row", style: "grid-column:1/-1" },
+      form.appendChild(h("div", { class: "row lab-actions" },
         h("button", { class: "btn primary big", type: "submit" }, "Write the study"),
         h("button", { class: "btn", type: "button", onclick: function () { lab.fields.forEach(function (f) { form.elements[f.key].value = pickSample(f); }); } }, "Surprise me"),
         h("button", { class: "btn spacer", type: "button", onclick: function () { L.stage = "pick"; save(); render(); } }, "Choose another")));
-      return h("div", {},
-        h("div", { class: "eyebrow", text: "Mad Lab · " + lab.title }),
-        h("h1", { text: "Ask the class for these words" }),
-        h("p", { class: "lede mt", text: "Do not show the story yet. Call on a different team for each blank. Empty blanks are filled at random." }),
+      return h("div", { class: "lab-entry" },
+        h("section", { class: "lab-heading" },
+          h("div", { class: "eyebrow", text: "Mad Lab" }),
+          h("h1", { text: lab.title }),
+          h("p", { class: "lede mt", text: "Ask a different team for each word before revealing the story. Empty blanks are filled at random." })),
         form);
     }
 
     var id = "lab-" + lab.id;
-    var story = fill(lab.story, L.values, h("div", { class: "story" }));
-    var out = h("div", {},
-      h("div", { class: "chips" }, h("span", { class: "chip level", text: "Evaluate" }), h("span", { class: "chip", text: "Mad Lab · " + lab.title }), h("span", { class: "chip", text: lab.flaws.length + " planted flaws" })),
-      story);
+    var story = fill(lab.story, L.values, h("p"));
+    var out = h("div", { class: "lab-" + L.stage },
+      h("section", { class: "lab-heading" },
+        h("div", { class: "eyebrow", text: "Mad Lab · Evaluate" }),
+        h("h1", { text: lab.title })),
+      h("div", { class: "story mt" }, story));
 
     if (L.stage === "story") {
       out.appendChild(h("p", { class: "lede mt", text: "Read it aloud. Then give teams 90 seconds to list every methodological flaw they can find." }));
@@ -590,6 +861,8 @@
       if (i < L.shown) list.appendChild(h("li", {}, h("span", { class: "num", text: String(i + 1) }), h("span", {}, h("b", { text: f.flaw }), h("span", { class: "guard", text: "The guard: " + f.guard }))));
       else list.appendChild(h("li", { class: "hidden-flaw" }, h("span", { class: "num", text: String(i + 1) }), h("span", { text: "Not revealed yet" })));
     });
+    out.appendChild(h("h2", { class: "mt2", id: "flaw-heading", tabindex: "-1", text: "Study flaws" }));
+    out.appendChild(h("p", { class: "lede", role: "status", text: L.shown + " of " + lab.flaws.length + " revealed" }));
     out.appendChild(list);
     var allShown = L.shown >= lab.flaws.length;
     out.appendChild(h("div", { class: "nav" },
@@ -610,19 +883,33 @@
 
   // ---------- render and navigation ----------
   var stage = document.getElementById("stage");
-  function render() {
-    stage.textContent = "";
-    stage.appendChild(S.mode === "trivia" ? screenTrivia() : S.mode === "lab" ? screenLab() : screenHome());
+  function render(navigate) {
+    var previous = stage.firstElementChild;
+    var activeId = stage.contains(document.activeElement) && document.activeElement.id;
+    var screen = S.mode === "trivia" ? screenTrivia() : S.mode === "lab" ? screenLab() : screenHome();
+    var changed = navigate || (previous && previous.className !== screen.className);
+    stage.replaceChildren(screen);
     document.querySelectorAll("[data-go]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.go === S.mode)); });
     renderBoard();
+
+    if (changed) {
+      var heading = screen.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    } else if (activeId) {
+      var control = document.getElementById(activeId);
+      if (control && !control.disabled) control.focus({ preventScroll: true });
+      else if (control && activeId === "revealBtn") document.getElementById("flaw-heading").focus();
+    }
     confetti(S.mode === "trivia" && sequence()[S.pos] && sequence()[S.pos].kind === "final");
   }
-  function go(mode) { S.mode = mode; save(); render(); window.scrollTo(0, 0); }
+  function go(mode) { S.mode = mode; save(); render(true); }
   function step(d) {
     var seq = sequence();
     S.pos = Math.min(seq.length - 1, Math.max(0, S.pos + d));
     stopTimer(); T.left = T.total; paintClock();
-    save(); render(); window.scrollTo(0, 0);
+    save(); render(true);
   }
   function toggleReveal() {
     var scr = sequence()[S.pos];
@@ -651,9 +938,16 @@
   });
 
   // ---------- full screen ----------
-  document.getElementById("fsBtn").addEventListener("click", function () {
+  var fullScreenButton = document.getElementById("fsBtn");
+  if (!document.fullscreenEnabled) fullScreenButton.hidden = true;
+  fullScreenButton.addEventListener("click", function () {
     if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+    else document.documentElement.requestFullscreen().catch(function () {});
+  });
+  document.addEventListener("fullscreenchange", function () {
+    var label = document.fullscreenElement ? "Exit full screen" : "Full screen";
+    fullScreenButton.textContent = label;
+    fullScreenButton.title = label;
   });
 
   // ---------- confetti on the final screen ----------
@@ -672,8 +966,8 @@
     })(start);
   }
 
-  document.getElementById("brandTitle").textContent = G.title;
-  paintClock(); render();
+  setTimer(T.total);
+  render();
 })();
 </script>
 </body>
